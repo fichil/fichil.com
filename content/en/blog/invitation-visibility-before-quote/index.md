@@ -7,6 +7,25 @@ draft: false
 tags: ["SQL", "LEFT JOIN", "Access Control", "Regression Testing"]
 categories: ["Backend Engineering"]
 description: "A carrier list hid newly published tenders until a quote existed. Here is how a read-only comparison exposed the filter and how the fix preserved the invite and quote boundaries."
+ai:
+  schema_version: 1
+  problem: "An invited carrier could not see a newly published tender before submitting its first quote in a test environment."
+  symptoms:
+    - "Older, already-quoted tenders appeared. The new tender was missing for two invited carriers who had not quoted."
+  evidence:
+    - "A read-only comparison returned zero rows with the running filter and one expected row per invited carrier with the revised filter."
+  root_cause: "A WHERE condition compared the carrier on an optional quote row. With no quote, the comparison evaluated to unknown and dropped the eligible tender."
+  resolution_steps:
+    - "Use the authenticated carrier to check invitation scope and keep the existing publication, organization, and quote ownership rules."
+    - "Use a left join for optional quote details within the carrier's scope."
+  verification:
+    - "Check visibility before a quote exists, continued access to existing quotes, and exclusion outside the permitted carrier scope."
+    - "After the test deployment, verify the unquoted status and open the quote form."
+  limitations:
+    - "Verification covered test-environment list visibility and opening the quote form. Production and submitting a new quote were outside scope."
+  applies_to:
+    - "SQL lists that offer a first action before the record created by that action exists."
+  keywords: ["SQL", "LEFT JOIN", "NULL", "invitation scope", "quote ownership"]
 ---
 
 A carrier opened its tender list in a test environment and saw older tenders it had already quoted on. A new tender, published and sent to that carrier, was missing. The carrier needed to see the tender before it could submit its first quote.
